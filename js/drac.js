@@ -182,9 +182,8 @@ function pasoRobo() {
   for (const a of vivos) for (const b of vivos) {
     if (a === b || aliados(a.eq, b.eq) || !(b.eq.bolas || []).length) continue;
     if (Math.abs(a.x - b.x) > 26 || Math.abs(a.y - b.y) > ALTO_CUC * 0.8) continue;
-    // roba el que está jugando, y si no, el que se mueve más deprisa
-    const va = Math.hypot(a.vx || 0, a.vy || 0), vb = Math.hypot(b.vx || 0, b.vy || 0);
-    if (b === J.actual || (a !== J.actual && vb > va)) continue;
+    // solo roba el que está jugando su turno, al tocar él a un enemigo (si le empujan contra otro, no cuenta)
+    if (a !== J.actual || (J.fase !== 'control' && J.fase !== 'retirada')) continue;
     const n = b.eq.bolas.length;
     a.eq.bolas = [...new Set([...(a.eq.bolas || []), ...b.eq.bolas])]; b.eq.bolas = [];
     rotulo(`¡${n} ${n === 1 ? 'BOLA ROBADA' : 'BOLAS ROBADAS'}!`, a.x, a.y - ALTO_CUC - 24, { col: '#ffb330', tam: 1.6, vida: 90 });
