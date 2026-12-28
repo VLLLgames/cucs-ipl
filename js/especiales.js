@@ -822,8 +822,8 @@ function recogeCaja(c, o) {
   o.muerto = true;
   if (o.clase === 'vida') {
     muestraCita(['a-lo-mejor-es-por-la-fotosintesis', 'surrealismo'], 3);
-    c.vida = Math.min(150, c.vida + 30); c.veneno = null;
-    rotulo('+30', c.x, c.y - ALTO_CUC - 14, { col: '#7aff8a', tam: 2, vida: 80 });
+    c.vida = Math.min(150, c.vida + (o.cura || 30)); c.veneno = null;
+    rotulo('+' + (o.cura || 30), c.x, c.y - ALTO_CUC - 14, { col: '#7aff8a', tam: 2, vida: 80 });
     aviso(`${c.p.nombre} SE CURA`);
   } else {
     const basicas = ['traca', 'masclet', 'avioneta', 'mierda', 'carro', 'alcantarilla', 'extintor', 'pale', 'martillo',
@@ -848,7 +848,7 @@ function soltarCaja() {
   let x = rnd(150, MW - 150);
   for (let k = 0; k < 20; k++) { const y = Terreno.sueloCielo(x); if (y < AGUA_Y && Terreno.bajoTecho(x)) break; x = rnd(150, MW - 150); }
   const suelo = Terreno.sueloCielo(x), techo = Terreno.cielo(x);
-  J.obj.push({ tipo: 'caja', clase: Math.random() < 0.35 ? 'vida' : 'armas', x, y: Math.max(techo ? techo + 14 : -60, suelo - 380), vx: 0, vy: 0, r: 11, paracaidas: true, activo: true, camara: true, t: 0 });
+  J.obj.push({ tipo: 'caja', clase: J.modoJuego === 3 || Math.random() < 0.35 ? 'vida' : 'armas', cura: J.modoJuego === 3 ? 50 : 30, x, y: Math.max(techo ? techo + 14 : -60, suelo - 380), vx: 0, vy: 0, r: 11, paracaidas: true, activo: true, camara: true, t: 0 });
   tono(700, 900, 0.15, 'triangle', 0.08);
 }
 
