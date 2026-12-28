@@ -42,7 +42,7 @@ Object.assign(OBJETOS, {
         J.obj.push({ tipo: 'nino', n: o.soltados, eq: o.cuc.eq, x: o.x, y: o.y + 22, vx: o.vx * 0.45, vy: 0.5, r: NINO_R, dir: o.dir, fase: 'cae', t: 0, activo: true, camara: true, control: true });
         rotulo(['¡AHÍ VA UNO!', '¡OTRO!', '¡Y EL ÚLTIMO!'][o.soltados - 1], o.x, o.y - 40, { tam: 1.3, col: '#ffe070', vida: 50 });
         tono(900, 300, 0.2, 'square', 0.05);
-        o.camara = false;   // la cámara sigue al niño
+        if (o.soltados >= CALICO_NINOS) o.camara = false;   // mientras le queden niños, la cámara sigue a Calico; luego, a los niños
       }
       const fuera = o.dir > 0 ? o.x > MW + 200 : o.x < -200;
       if (fuera || (o.soltados >= CALICO_NINOS && o.t > 60 && !J.obj.some(n => n.tipo === 'nino' && n.fase === 'cae'))) {
