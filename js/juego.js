@@ -144,7 +144,7 @@ function poseDe(c) {
   if (c.baila && c.estado === 'suelo') return Math.floor((J.t + c.fase) / 9) % 2 ? 'gana0' : 'gana1';
   if (c.enMoto) return c.estado === 'aire' ? 'subida0' : 'quieto0';
   if (c.accion && c.accion.t > 0) return c.accion.pose;
-  if (c.estado === 'suelo' && (c.preSalto || c.aterriza > 0)) return 'aterriza0';
+  if (c.estado === 'suelo' && (c.preSalto || c.aterriza > 0 || c.agachado)) return 'aterriza0';
   switch (c.estado) {
     case 'ahogado': return 'golpe1';
     case 'volando': return 'golpe0';
@@ -188,6 +188,7 @@ function dibujaCuc(c) {
   if (c.oculto) g.globalAlpha = clamp(1 - c.oculto, 0, 1);
   if (c.invisible) g.globalAlpha = 0.16 + 0.06 * Math.sin(J.t / 8);
   // chafado por la moto: aplastado contra el suelo y luego se recupera
+  if (c.agachado && c.estado === 'suelo') g.scale(1.08 + (c.andando ? Math.sin(J.t * 0.5) * 0.04 : 0), ALTO_AGACHADO / ALTO_CUC + 0.04);   // a gatas, más bajito
   if (c.chafado > J.t) { const k = Math.min(1, (c.chafado - J.t) / 20); g.scale(1 + 0.4 * k, 1 - 0.7 * k); }
   g.scale(c.dir * z, z);
   if (J.gusano) { dibujaGusano(c, img, d, pose); g.restore(); return; }
@@ -397,15 +398,18 @@ function dibujaEtiqueta(c) {
 // ---------------------------------------------------------------------
 //  Movimiento de los cucs
 // ---------------------------------------------------------------------
-function chocaCuerpo(x, y) {
-  for (let yy = y - 4; yy > y - ALTO_CUC + 6; yy -= 7) {
+function chocaCuerpo(x, y, alto = ALTO_CUC) {
+  for (let yy = y - 4; yy > y - alto + 6; yy -= 7) {
     if (Terreno.solido(x - 6, yy) || Terreno.solido(x + 6, yy) || Terreno.solido(x, yy)) return true;
   }
-  return Terreno.solido(x, y - ALTO_CUC + 8);
+  return Terreno.solido(x, y - alto + 8);
 }
+// agachado (botón AGACHA, tecla C): más bajito, para pasar por debajo de algo. Va a gatas, más despacio, y no puede saltar
+const ALTO_AGACHADO = 38;
+const altoDe = c => c.agachado ? ALTO_AGACHADO : ALTO_CUC;
 function pisa(x, y) { const yy = Math.floor(y) + 1; return Terreno.solido(x - 5, yy) || Terreno.solido(x, yy) || Terreno.solido(x + 5, yy); }
 // deja los pies justo encima del suelo
-function asienta(c) { c.y = Math.floor(c.y); for (let k = 0; k < 4 && !pisa(c.x, c.y); k++) c.y++; for (let k = 0; k < 12 && chocaCuerpo(c.x, c.y); k++) c.y--; }
+function asienta(c) { c.y = Math.floor(c.y); for (let k = 0; k < 4 && !pisa(c.x, c.y); k++) c.y++; for (let k = 0; k < 12 && chocaCuerpo(c.x, c.y, altoDe(c)); k++) c.y--; }
 
 // Busca el hueco libre más cercano (primero hacia arriba, luego a los lados); si no hay, abre uno
 function desatasca(c) {
@@ -421,10 +425,10 @@ function anda(c, dir) {
   if (c.dir !== dir) { c.dir = dir; c.giroT = 6; return; }
   if (c.giroT > 0) return;
   c.andando = true;
-  const nx = c.x + dir * 1.05;
+  const nx = c.x + dir * (c.agachado ? 0.6 : 1.05);
   // sube solo escalones y piedrecitas de hasta 16 de alto; si es más, no pasa
-  for (let sube = 0; sube <= 16; sube++) {
-    if (!chocaCuerpo(nx, c.y - sube)) {
+  for (let sube = 0; sube <= (c.agachado ? 8 : 16); sube++) {
+    if (!chocaCuerpo(nx, c.y - sube, altoDe(c))) {
       c.x = nx; c.y -= sube;
       let baja = 0; while (baja < 12 && !pisa(c.x, c.y)) { c.y++; baja++; }
       if (!pisa(c.x, c.y)) { c.estado = 'aire'; c.vx = dir * 0.8; c.vy = 0; }
@@ -435,6 +439,7 @@ function anda(c, dir) {
 // salto hacia delante; si se vuelve a pulsar enseguida, se convierte en un salto alto hacia arriba
 // Primero se agacha un momento; si en ese momento se vuelve a pulsar, el salto es una voltereta alta hacia atrás.
 function salta(c, alto) {
+  if (c.agachado) return;   // a gatas bajo un techo no hay sitio para saltar
   if (c.preSalto) { c.preSalto.alto = true; return; }
   if (c.estado !== 'suelo') return;
   c.preSalto = { t: alto ? 6 : 10, alto };
@@ -481,7 +486,8 @@ function fisicaCuc(c) {
   if (c.aterriza > 0) c.aterriza--;
   if (c.estado === 'suelo' && c.preSalto && --c.preSalto.t <= 0) despega(c);
   // si se ha quedado con el cuerpo metido en el terreno (algo pegado encima, un agujero que se cierra...), se le saca
-  if ((c.estado === 'suelo' || c.estado === 'aire') && chocaCuerpo(c.x, c.y)) {
+  if (c.agachado && c.estado !== 'suelo' && c.estado !== 'aire' && !chocaCuerpo(c.x, c.y)) c.agachado = false;   // si sale volando se pone de pie
+  if ((c.estado === 'suelo' || c.estado === 'aire') && chocaCuerpo(c.x, c.y, altoDe(c))) {
     if (++c.dentro > 3) { desatasca(c); c.dentro = 0; }
   } else c.dentro = 0;
   // si se queda atascado en el aire sin moverse, se le posa (si no, el turno no acaba nunca)
@@ -499,7 +505,7 @@ function fisicaCuc(c) {
     }
     // sigue de pie con la misma regla con la que se aterriza: si tiene suelo debajo o si no puede bajar ni un píxel
     // (si no, en algunos huecos se pasaba cada fotograma de 'suelo' a 'aire' y se veía entre dos posturas)
-    const apoyado = () => pisa(c.x, c.y) || chocaCuerpo(c.x, c.y + 1);
+    const apoyado = () => pisa(c.x, c.y) || chocaCuerpo(c.x, c.y + 1, altoDe(c));
     if (!apoyado()) { const y0 = c.y; asienta(c); if (!apoyado()) { c.y = y0; c.estado = 'aire'; c.vx = 0; c.vy = 0; } }
     return;
   }
@@ -523,13 +529,13 @@ function fisicaCuc(c) {
   const pasos = Math.max(1, Math.ceil(Math.hypot(c.vx, c.vy)));
   for (let i = 0; i < pasos; i++) {
     const nx = c.x + c.vx / pasos;
-    if (chocaCuerpo(nx, c.y)) {
+    if (chocaCuerpo(nx, c.y, altoDe(c))) {
       // ¿es un escalón pequeño?
-      if (!chocaCuerpo(nx, c.y - 5) && c.vy >= 0) { c.x = nx; c.y -= 5; }
+      if (!chocaCuerpo(nx, c.y - 5, altoDe(c)) && c.vy >= 0) { c.x = nx; c.y -= 5; }
       else { c.vx = c.estado === 'volando' ? -c.vx * 0.4 : 0; c.recto = 0; }
     } else c.x = nx;
     const ny = c.y + c.vy / pasos;
-    if (c.vy > 0 && (pisa(c.x, ny) || chocaCuerpo(c.x, ny))) {
+    if (c.vy > 0 && (pisa(c.x, ny) || chocaCuerpo(c.x, ny, altoDe(c)))) {
       const golpe = c.vy;
       if (c.estado === 'volando' && Math.hypot(c.vx, c.vy) > 3) {
         const [ax, ay] = Terreno.normal(c.x, ny + 2, 8);
@@ -561,7 +567,7 @@ function fisicaCuc(c) {
       }
       return;
     }
-    if (c.vy < 0 && chocaCuerpo(c.x, ny)) { c.vy = 0; break; }
+    if (c.vy < 0 && chocaCuerpo(c.x, ny, altoDe(c))) { c.vy = 0; break; }
     c.y = ny;
   }
   if (c.x < -200 || c.x > MW + 200) { c.vx *= 0.98; }
@@ -1215,6 +1221,13 @@ function controles(c) {
     if (Entrada.pulsa('atras')) pon(m % 5 + 1);
   }
   if (c.preSalto) { if (Entrada.pulsa('salto') || Entrada.pulsa('atras')) salta(c, true); return; }
+  // agacharse y levantarse con el botón (en el mando de la tele, ⏪ cuando no se está poniendo mecha)
+  if (!bloqueado && c.estado === 'suelo' && (Entrada.pulsa('agacha') || (!conMecha && Entrada.pulsa('mechaMenos')))) {
+    if (!c.agachado) c.agachado = true;
+    else if (!chocaCuerpo(c.x, c.y)) c.agachado = false;
+    else aviso('AQUÍ NO CABE DE PIE');
+    SONIDO.menu();
+  }
   if (!bloqueado) {
     if (tieneBorracho('izq')) anda(c, -1);
     else if (tieneBorracho('der')) anda(c, 1);

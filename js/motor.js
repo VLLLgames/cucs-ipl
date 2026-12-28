@@ -64,7 +64,7 @@ const TECLAS_ACCION = {
   Space: ['fuego', 'aceptar'], Enter: ['salto', 'aceptar'], NumpadEnter: ['salto', 'aceptar'], Backspace: ['atras'],
   Tab: ['armas'], KeyQ: ['armas'], KeyE: ['armas'], Equal: ['zoomMas'], NumpadAdd: ['zoomMas'], BracketRight: ['zoomMas'],
   Minus: ['zoomMenos'], NumpadSubtract: ['zoomMenos'], Slash: ['zoomMenos'], KeyW: ['camArr'], KeyA: ['camIzq'], KeyS: ['camAba'], KeyD: ['camDer'],
-  KeyX: ['salir'], KeyP: ['pausa'], Escape: ['volver', 'pausa'], KeyM: ['musica'],
+  KeyC: ['agacha'], KeyX: ['salir'], KeyP: ['pausa'], Escape: ['volver', 'pausa'], KeyM: ['musica'],
   // mecha de la traca: números en el teclado, y retroceder y avanzar en el mando de la tele
   Digit1: ['mecha1'], Digit2: ['mecha2'], Digit3: ['mecha3'], Digit4: ['mecha4'], Digit5: ['mecha5'],
   Numpad1: ['mecha1'], Numpad2: ['mecha2'], Numpad3: ['mecha3'], Numpad4: ['mecha4'], Numpad5: ['mecha5'],
@@ -89,7 +89,7 @@ addEventListener('blur', () => teclasAbajo.clear());
 
 const Entrada = (() => {
   const BOTONES = { 0: ['fuego', 'aceptar'], 1: ['salto', 'volver'], 2: ['armas'], 3: ['atras'], 4: ['zoomMenos'], 5: ['zoomMas'], 6: ['zoomMenos'], 7: ['zoomMas'],
-    8: ['volver'], 9: ['pausa', 'aceptar'], 12: ['arr'], 13: ['aba'], 14: ['izq'], 15: ['der'] };
+    8: ['volver'], 9: ['pausa', 'aceptar'], 10: ['agacha'], 11: ['agacha'], 12: ['arr'], 13: ['aba'], 14: ['izq'], 15: ['der'] };
   let antes = new Set();
   const ahora = new Set(), nuevas = new Set();
   const tactil = new Set(), toques = new Set();
@@ -180,6 +180,7 @@ const Tactil = (() => {
         <button data-a="fuego,aceptar" style="right:0;top:30%;width:46%;height:46%;background:rgba(247,37,133,.5)">DISPARA</button>
         <button data-a="salto,volver" style="left:6%;bottom:2%;width:44%;height:44%;background:rgba(76,201,240,.45)">SALTA</button>
         <button data-a="armas" style="left:22%;top:-14%;background:rgba(255,159,28,.5)">ARMAS</button>
+        <button data-a="agacha" style="left:-34%;top:30%;width:34%;height:34%;background:rgba(120,220,120,.45);font-size:.8em">AGACHA</button>
         <button id="bMecha" data-a="atras" style="left:62%;top:-14%;background:rgba(255,80,80,.5);display:none">MECHA</button>
       </div>
       <div id="arriba">
