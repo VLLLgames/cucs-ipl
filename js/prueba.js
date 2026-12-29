@@ -153,7 +153,7 @@ if (PARAMS.get('prueba') === 'rompe') Prueba.paso = function () {
   if (t === 110) { R.trasCoet = ver(); this.fin = true; }
 };
 // con ?prueba=splinter: apunta el túnel de la rata y mira luego si está hueco
-if (PARAMS.get('prueba') === 'splinter') { const antes = Prueba.paso; Prueba.paso = function () { antes.call(this); const r = J.obj.find(o => o.tipo === 'rata'); if (r) this.rata = r; if (this.rata && J.t % 20 === 0) { const q = this.rata; J.registro = { modo: q.modo, xy: [q.x, q.y].map(Math.round), t: q.t, n: q.perfil.length, pf: q.perfil[Math.round(Math.abs(q.x - q.x0) / 4)], hondo: q.hondo, sol: Terreno.solido(q.x, q.y - 14), sup: Math.round(Terreno.sueloBajo(q.x, q.y - 120)) }; } }; }
+if (PARAMS.get('prueba') === 'splinter') { const antes = Prueba.paso; Prueba.paso = function () { antes.call(this); const q = J.obj.find(o => o.tipo === 'rata'); if (q && J.t % 15 === 0) { if (!Array.isArray(this.hist)) this.hist = []; this.hist.push([q.t, q.modo, Math.round(q.x), Math.round(q.y), q.i + '/' + q.camino.length, q.obj ? Math.round(q.obj.x) + ',' + Math.round(q.obj.y) : '-', Math.round(Terreno.sueloBajo(q.x, 0)), Terreno.solido(q.x, q.y - 14) ? 'T' : 'aire', q.pega || 0]); J.registro = this.hist.slice(-40); } }; }
 // ?prueba=niveles: qué armas hay en cada nivel y su destrucción
 if (PARAMS.get('prueba') === 'niveles') Prueba.paso = function () { J.registro = ARMAS.filter(a => a.tipo !== 'pronto').map(a => [a.id, nivelDe(a), DESTRUCCION[a.id] ?? null, a.municion === Infinity ? 'inf' : a.municion]); };
 // ?prueba=ciego: al del turno le ponen la bandera del Amunt como si se la hubieran puesto antes
